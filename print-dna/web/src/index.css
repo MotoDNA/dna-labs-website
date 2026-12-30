@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #0b0c0e;
+  --color-panel: #121418;
+  --color-panel2: #181b20;
+  --color-line: #252930;
+  --color-ink: #e8ebef;
+  --color-mute: #8a929d;
+  --color-dim: #5b626c;
+  --color-cyan: #00e5ff;
+  --color-ok: #2fd27a;
+  --color-warn: #ffb020;
+  --color-err: #ff4d4f;
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+html, body, #root { height: 100%; }
+body { background: var(--color-bg); color: var(--color-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; overscroll-behavior: none; }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.viewer-bg { background: radial-gradient(120% 90% at 50% 35%, #1b1f25 0%, #0f1114 55%, #090a0c 100%); }
+::-webkit-scrollbar { width: 8px; height: 8px; } ::-webkit-scrollbar-thumb { background: #2a2f37; border-radius: 4px; } ::-webkit-scrollbar-track { background: transparent; }
+input[type="range"] { -webkit-appearance: none; appearance: none; height: 4px; background: #2a2f37; border-radius: 2px; outline: none; }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--color-cyan); border: 2px solid #0b0c0e; cursor: pointer; }
+input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--color-cyan); border: 2px solid #0b0c0e; cursor: pointer; }
+input[type="range"]:disabled::-webkit-slider-thumb { background: #5b626c; cursor: default; }
+input[type="color"] { -webkit-appearance: none; appearance: none; border: none; padding: 0; background: none; cursor: pointer; }
+input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; } input[type="color"]::-webkit-color-swatch { border: 1px solid rgba(255,255,255,.25); border-radius: 50%; }
+button { cursor: pointer; } button:disabled { cursor: default; opacity: .4; }
+:focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

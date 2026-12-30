@@ -1,0 +1,1 @@
+{ "name": "PRINT DNA", "short_name": "PRINT DNA", "description": "3D 프린터 디지털 트윈", "start_url": "/", "display": "standalone", "background_color": "#0b0c0e", "theme_color": "#0b0c0e", "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }] }
