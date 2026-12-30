@@ -1,0 +1,15 @@
+{
+  "name": "print-dna",
+  "private": true,
+  "version": "0.1.0",
+  "description": "PRINT DNA — 3D 프린터 디지털 트윈 (DNA Labs)",
+  "scripts": {
+    "setup": "npm --prefix web install && npm --prefix server install",
+    "dev:web": "npm --prefix web run dev",
+    "dev:server": "npm --prefix server run dev",
+    "build": "npm --prefix web run build",
+    "start": "npm --prefix web run build && npm --prefix server run start",
+    "mock-printer": "npm --prefix server run mock-printer",
+    "test": "npm --prefix web test && npm --prefix server test"
+  }
+}

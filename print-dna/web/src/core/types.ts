@@ -32,6 +32,8 @@ export interface Telemetry {
   posQuality: Quality;
   /** 그 외 수치의 출처 */
   quality: Quality;
+  /** 프린터가 보낸 상태 문자열 원문 (LIVE 전용) */
+  rawStatus?: string;
 }
 
 export interface LogEvent {
@@ -39,6 +41,8 @@ export interface LogEvent {
   level: 'info' | 'warn' | 'error';
   msg: string;
   quality: Quality;
+  /** 프린터가 보낸 상태 문자열 원문 (LIVE 전용) */
+  rawStatus?: string;
 }
 
 export const emptyTelemetry = (): Telemetry => ({
@@ -47,3 +51,20 @@ export const emptyTelemetry = (): Telemetry => ({
   fanPct: 0, speedMmS: 0, speedPct: 100, activeSlot: 0, filamentUsedMm: 0, errorCode: '',
   pos: [0, 0, 0], posQuality: 'NONE', quality: 'NONE',
 });
+
+/** 서버가 관리하는 프린터 연결 상태. 인증 정보는 포함하지 않는다. */
+export interface ConnInfo {
+  state: 'disconnected' | 'connecting' | 'connected' | 'reconnecting' | 'auth_error';
+  protocol: string;
+  ip: string;
+  serialMasked: string;
+  name: string;
+  firmware: string;
+  latencyMs: number;
+  lastError: string;
+  lastOkAt: number;
+  pollMs: number;
+  failures: number;
+  cameraUrl: string;
+}
+export interface ServerState { type: 'state'; conn: ConnInfo; telemetry: Telemetry | null; slots: Slot[] | null; }

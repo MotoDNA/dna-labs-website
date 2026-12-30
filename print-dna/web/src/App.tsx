@@ -6,8 +6,9 @@ import { TopBar } from './ui/TopBar';
 import { FileCard, PrinterCard, SAMPLE, SlotsCard, ViewCard } from './ui/LeftPanel';
 import { AlertCard, ProgressCard, SimCard, TelemetryCard } from './ui/RightPanel';
 import { LogCard, TempChart, TimelineCard } from './ui/BottomPanel';
-import { Btn, QBadge } from './ui/parts';
-import { getPrinter } from './core/printers';
+import { QBadge } from './ui/parts';
+import { Settings } from './ui/Settings';
+import { startLive } from './live/sync';
 
 const CAMS: { v: CamPreset; label: string }[] = [{ v: 'iso', label: '사선' }, { v: 'front', label: '정면' }, { v: 'side', label: '측면' }, { v: 'top', label: '상단' }];
 
@@ -17,6 +18,8 @@ function ViewerPane() {
   const mode = useApp(s => s.mode);
   const loading = useApp(s => s.loading);
   const posQ = useApp(s => s.telemetry.posQuality);
+  const twinQ = useApp(s => s.twinQuality); const match = useApp(s => s.match); const printerCam = useApp(s => s.conn.cameraUrl);
+  const camUrl = view.cameraUrl || printerCam;
   const cam = (name: CamPreset) => setView({ camPreset: { name, n: view.camPreset.n + 1 } });
   const full = () => { if (document.fullscreenElement) document.exitFullscreen(); else box.current?.requestFullscreen?.(); };
   const showTwin = view.viewMode !== 'camera', showCam = view.viewMode !== 'twin';
@@ -25,15 +28,15 @@ function ViewerPane() {
       {showTwin && <div className="relative min-w-0 flex-1"><Viewer /></div>}
       {showCam && (
         <div className={`relative grid min-w-0 flex-1 place-items-center bg-black ${showTwin ? 'border-l border-line' : ''}`}>
-          {view.cameraUrl
-            ? <img src={view.cameraUrl} alt="프린터 카메라 화면" className="h-full w-full object-contain" />
+          {camUrl
+            ? <img src={camUrl} alt="프린터 카메라 화면" className="h-full w-full object-contain" />
             : <p className="max-w-[240px] px-4 text-center text-xs leading-relaxed text-mute">연결된 카메라가 없습니다.<br />설정에서 카메라 주소(MJPEG)를 입력하세요.</p>}
           <span className="absolute left-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[10px] tracking-wider text-mute">CAMERA</span>
         </div>
       )}
       <div className="pointer-events-none absolute left-2 top-2 flex items-center gap-1.5">
         {mode === 'simulation' && <span className="rounded border border-cyan/60 bg-bg/70 px-1.5 py-1 text-[10px] font-bold tracking-[0.12em] text-cyan backdrop-blur">SIMULATION</span>}
-        {mode === 'live' && posQ !== 'NONE' && <span className="rounded bg-bg/70 px-1.5 py-1 text-[10px] text-mute backdrop-blur">헤드 위치 <QBadge q={posQ} /></span>}
+        {mode === 'live' && <span className="flex items-center gap-1 rounded bg-bg/70 px-1.5 py-1 text-[10px] text-mute backdrop-blur">상태 <QBadge q="LIVE" />{twinQ !== 'NONE' && <>적층 <QBadge q={twinQ} /></>}{posQ !== 'NONE' && <>헤드 <QBadge q={posQ} /></>}</span>}
       </div>
       <div className="absolute right-2 top-2 flex flex-wrap justify-end gap-1">
         <div className="flex rounded-md border border-line bg-bg/70 p-0.5 backdrop-blur">
@@ -51,6 +54,15 @@ function ViewerPane() {
           <button type="button" onClick={() => { setView({ follow: false }); cam('iso'); }} className="min-h-7 rounded px-2 text-[11px] text-mute hover:bg-white/5 hover:text-ink" title="카메라 초기화">초기화</button>
         </div>
       )}
+      {mode === 'live' && showTwin && match !== 'ok' && match !== 'idle' && (
+        <div className="pointer-events-none absolute inset-x-0 top-12 flex justify-center px-3">
+          <p className="max-w-md rounded-md border border-warn/50 bg-bg/85 px-3 py-2 text-center text-[11px] leading-snug text-warn backdrop-blur">
+            {match === 'nofile' ? '프린터가 출력 중인 파일의 G-code 가 없어 적층 과정을 그릴 수 없습니다. 왼쪽 "파일 열기"로 슬라이서에서 만든 같은 파일을 올려 주세요.'
+              : match === 'mismatch' ? '불러온 파일 이름이 프린터가 출력 중인 파일과 다릅니다. 같은 파일을 올려 주세요.'
+              : '파일 이름은 같지만 레이어 수가 프린터와 다릅니다. 다시 슬라이스한 파일일 수 있어 적층 표시가 실제와 다를 수 있습니다.'}
+          </p>
+        </div>
+      )}
       {loading.active && (
         <div className="absolute inset-0 grid place-items-center bg-bg/60 backdrop-blur-sm">
           <div className="w-56 text-center"><div className="text-xs text-mute">G-code 분석 중 <span className="num text-ink">{Math.round(loading.pct * 100)}%</span></div><div className="mt-2 h-1 overflow-hidden rounded bg-line"><div className="h-full bg-cyan" style={{ width: `${loading.pct * 100}%` }} /></div></div>
@@ -60,33 +72,9 @@ function ViewerPane() {
   );
 }
 
-function Settings({ onClose }: { onClose: () => void }) {
-  const view = useApp(s => s.view); const setView = useApp(s => s.setView);
-  const p = getPrinter(useApp(s => s.printerId));
-  const [url, setUrl] = useState(view.cameraUrl);
-  useEffect(() => { const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [onClose]);
-  return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label="설정" className="max-h-full w-full max-w-md overflow-y-auto rounded-xl border border-line bg-panel p-4" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between"><h2 className="text-sm font-semibold">설정</h2><Btn onClick={onClose}>닫기</Btn></div>
-        <h3 className="mt-4 text-[11px] font-semibold tracking-wider text-mute">프린터 연결</h3>
-        <p className="mt-1.5 rounded-md border border-line bg-panel2 p-2.5 text-xs leading-relaxed text-ink/80">
-          현재는 <b className="text-cyan">시뮬레이션 모드</b>입니다. {p.brand} {p.model} 실제 연결은 같은 네트워크의 PC에서 PRINT DNA 서버를 실행한 뒤 사용할 수 있습니다. (다음 단계에서 제공)
-        </p>
-        <h3 className="mt-4 text-[11px] font-semibold tracking-wider text-mute">카메라 (외부 IP 카메라 · MJPEG)</h3>
-        <div className="mt-1.5 flex gap-1.5">
-          <input value={url} onChange={e => setUrl(e.target.value)} placeholder="http://192.168.0.50:8080/?action=stream" aria-label="카메라 주소" className="h-9 min-w-0 flex-1 rounded-md border border-line bg-panel2 px-2 text-xs" />
-          <Btn tone="primary" onClick={() => setView({ cameraUrl: url.trim() })}>저장</Btn>
-        </div>
-        <p className="mt-1.5 text-[10.5px] leading-snug text-dim">주소는 이 브라우저에만 저장됩니다. 카메라 화면은 상단의 "분할 / 카메라" 버튼으로 볼 수 있습니다.</p>
-      </div>
-    </div>
-  );
-}
-
 export default function App() {
   const [settings, setSettings] = useState(false);
-  useEffect(() => { startEngine(); if (!useApp.getState().print) sim.load(SAMPLE); }, []);
+  useEffect(() => { startEngine(); startLive(); if (!useApp.getState().print) sim.load(SAMPLE); }, []);
   return (
     <div className="flex h-full flex-col">
       <TopBar onSettings={() => setSettings(true)} />

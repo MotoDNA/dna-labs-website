@@ -5,6 +5,7 @@ import { sim } from '../sim/engine';
 import { Btn, Card, fmtDur, mmToG, Seg, Toggle } from './parts';
 import { gcodeOffset } from '../twin/layout';
 import { FEATURES } from '../gcode/features';
+import { clearStl, loadStl } from '../twin/stl';
 
 const MATERIALS = ['PLA', 'PLA-CF', 'PETG', 'PETG-CF', 'ABS', 'ASA', 'TPU', 'SILK'];
 export const SAMPLE = { url: '/samples/dna-helix-tower.gcode', name: 'dna-helix-tower.gcode' };
@@ -36,6 +37,8 @@ export function FileCard() {
   const loading = useApp(s => s.loading);
   const printerId = useApp(s => s.printerId);
   const input = useRef<HTMLInputElement>(null);
+  const mode = useApp(s => s.mode); const match = useApp(s => s.match); const liveFile = useApp(s => (s.mode === 'live' ? s.telemetry.fileName : ''));
+  const stlName = useApp(s => s.stlName);
   const off = gcodeOffset(getPrinter(printerId), print);
   const total = print ? print.meta.filamentMm.reduce((a, b) => a + b, 0) : 0;
   return (
@@ -43,6 +46,7 @@ export function FileCard() {
       {print ? (
         <>
           <div className="truncate text-[13px] font-medium" title={print.fileName}>{print.fileName}</div>
+          {mode === 'live' && liveFile && <p className="mt-1 truncate text-[11px] text-mute" title={liveFile}>프린터 출력 중: <span className={match === 'ok' ? 'text-ok' : 'text-warn'}>{liveFile}</span></p>}
           <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[11px]">
             <dt className="text-mute">레이어</dt><dd className="num text-right">{print.layerCount} · {print.meta.layerHeight} mm</dd>
             <dt className="text-mute">크기</dt><dd className="num text-right">{(print.meta.bbox[3] - print.meta.bbox[0]).toFixed(0)} × {(print.meta.bbox[4] - print.meta.bbox[1]).toFixed(0)} × {print.meta.bbox[5].toFixed(1)} mm</dd>
@@ -69,8 +73,9 @@ export function FileCard() {
         <Btn className="flex-1" onClick={() => input.current?.click()} disabled={loading.active}>파일 열기</Btn>
         <Btn className="flex-1" onClick={() => sim.load(SAMPLE)} disabled={loading.active}>샘플</Btn>
       </div>
-      <p className="mt-1.5 text-[10.5px] text-dim">.gcode · .g · .gx · 슬라이싱된 .3mf</p>
-      <input ref={input} type="file" accept=".gcode,.g,.gx,.gco,.3mf,.txt" hidden onChange={e => { const f = e.target.files?.[0]; if (f) sim.load({ file: f }); e.target.value = ''; }} />
+      <p className="mt-1.5 text-[10.5px] text-dim">.gcode · .g · .gx · 슬라이싱된 .3mf · .stl(완성 형상 미리보기)</p>
+      {stlName && <p className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-mute"><span className="truncate">STL 미리보기: {stlName}</span><button type="button" className="shrink-0 text-cyan underline" onClick={clearStl}>지우기</button></p>}
+      <input ref={input} type="file" accept=".gcode,.g,.gx,.gco,.3mf,.stl,.txt" hidden onChange={e => { const f = e.target.files?.[0]; if (f) { if (/\.stl$/i.test(f.name)) loadStl(f).catch(() => useApp.getState().log('STL 파일을 읽지 못했습니다.', 'error')); else sim.load({ file: f }); } e.target.value = ''; }} />
     </Card>
   );
 }

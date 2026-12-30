@@ -6,6 +6,7 @@ import { getPrinter, type PrinterProfile } from '../core/printers';
 import { twin } from '../sim/playback';
 import { gcodeOffset, machineDims, nozzleWorld, TABLE } from './layout';
 import { PrintObject } from './PrintObject';
+import { stl } from './stl';
 
 type Mats = ReturnType<typeof useMats>;
 function useMats(opacity: number) {
@@ -98,6 +99,7 @@ function FilamentTube({ from, color, head }: { from: THREE.Vector3; color: strin
 export function PrinterModel() {
   const printerId = useApp(s => s.printerId);
   const print = useApp(s => s.print);
+  const stlName = useApp(s => s.stlName);
   const slots = useApp(s => s.slots);
   const activeSlot = useApp(s => s.telemetry.activeSlot);
   const { frameOpacity, showFrame, objectOnly } = useApp(s => s.view);
@@ -146,6 +148,11 @@ export function PrinterModel() {
       <group ref={bed}>
         <Bed p={p} m={m} />
         {print && <group position={[off.x, off.y, 0]}><PrintObject print={print} /></group>}
+        {stlName && stl.geometry && (
+          <mesh geometry={stl.geometry} renderOrder={3}>
+            <meshPhysicalMaterial color="#7fe9ff" transparent opacity={0.22} roughness={0.25} depthWrite={false} side={THREE.DoubleSide} />
+          </mesh>
+        )}
       </group>
 
       <group visible={!objectOnly}>

@@ -31,6 +31,7 @@ function resetTwin(print: ParsedPrint | null) {
 }
 
 function pushUi(force = false) {
+  if (useApp.getState().mode !== 'simulation') return;
   const now = performance.now();
   const st = useApp.getState(); const print = st.print;
   if (now - S.lastTemp > 1000) { S.lastTemp = now; st.pushTemp({ t: Date.now(), n: S.nozzle, b: S.bed, nt: S.nozzleTarget, bt: S.bedTarget }); }
@@ -112,7 +113,8 @@ export const sim = {
       // 슬라이서가 기록한 색/재질이 있으면 슬롯에 반영
       const slots = useApp.getState().slots.map((s, i) => ({ ...s, color: print.meta.colors[i] ?? s.color, material: print.meta.materials[i] ?? s.material }));
       useApp.getState().set({ print, slots, loading: { active: false, pct: 1, error: '' } });
-      useApp.getState().setView({ scrubLayer: null });
+      // 아주 큰 파일은 반투명 미리보기가 그리는 양을 두 배로 만들므로 기본으로 끈다
+      useApp.getState().setView(print.segCount > 400_000 ? { scrubLayer: null, ghost: false } : { scrubLayer: null });
       resetTwin(print);
       st.log(`파일 분석 완료: ${print.fileName} · ${print.layerCount} 레이어 · ${print.segCount.toLocaleString()} 압출 경로`);
       pushUi(true);

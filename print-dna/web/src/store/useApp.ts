@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { ParsedPrint } from '../gcode/parser';
-import { emptyTelemetry, type LogEvent, type Quality, type Slot, type Telemetry } from '../core/types';
+import { emptyTelemetry, type ConnInfo, type LogEvent, type Quality, type Slot, type Telemetry } from '../core/types';
 import { DEMO_SLOTS, getPrinter } from '../core/printers';
 
 export type ColorMode = 'filament' | 'feature' | 'layer';
@@ -30,6 +30,14 @@ interface AppState {
   logs: LogEvent[];
   temps: TempPoint[];
   view: View;
+  /** PRINT DNA 서버(실제 연결 담당)와 통신 가능한지 */
+  serverOnline: boolean;
+  conn: ConnInfo;
+  /** 프린터가 출력 중인 파일과 불러온 G-code 의 일치 여부 */
+  match: 'idle' | 'nofile' | 'mismatch' | 'layers' | 'ok';
+  /** 3D 적층 표시의 출처 */
+  twinQuality: Quality;
+  stlName: string;
   set: (p: Partial<AppState>) => void;
   setView: (p: Partial<View>) => void;
   setSlot: (id: number, p: Partial<Slot>) => void;
@@ -57,6 +65,11 @@ export const useApp = create<AppState>((set, get) => ({
     frameOpacity: 1, showFrame: true, objectOnly: false, follow: false, colorMode: 'filament', renderMode: 'solid',
     ghost: true, travel: false, scrubLayer: null, camPreset: { name: 'iso', n: 0 }, viewMode: 'twin', cameraUrl: saved.cameraUrl || '',
   },
+  serverOnline: false,
+  conn: { state: 'disconnected', protocol: '', ip: '', serialMasked: '', name: '', firmware: '', latencyMs: 0, lastError: '', lastOkAt: 0, pollMs: 1000, failures: 0, cameraUrl: '' },
+  match: 'idle',
+  twinQuality: 'NONE',
+  stlName: '',
   set: p => set(p),
   setView: p => { set(s => ({ view: { ...s.view, ...p } })); persist(get()); },
   setSlot: (id, p) => set(s => ({ slots: s.slots.map(x => (x.id === id ? { ...x, ...p } : x)) })),

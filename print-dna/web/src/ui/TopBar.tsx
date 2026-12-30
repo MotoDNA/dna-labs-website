@@ -6,6 +6,7 @@ export function TopBar({ onSettings }: { onSettings: () => void }) {
   const printerId = useApp(s => s.printerId);
   const mode = useApp(s => s.mode);
   const status = useApp(s => s.telemetry.status);
+  const conn = useApp(s => s.conn);
   const p = getPrinter(printerId);
   const st = STATUS[status];
   return (
@@ -20,7 +21,7 @@ export function TopBar({ onSettings }: { onSettings: () => void }) {
         {mode === 'simulation' ? (
           <span className="rounded border border-cyan/60 bg-cyan/10 px-2 py-1 text-[10px] font-bold tracking-[0.12em] text-cyan" title="실제 프린터에 연결되지 않은 가상 데이터입니다">SIMULATION</span>
         ) : (
-          <span className="flex items-center gap-1.5 text-xs text-ok"><span className="h-1.5 w-1.5 rounded-full bg-ok" />연결됨</span>
+          <span className={`flex items-center gap-1.5 text-xs ${conn.state === 'connected' ? 'text-ok' : 'text-warn'}`} title={conn.lastError || `${conn.ip} · 펌웨어 ${conn.firmware}`}><span className={`h-1.5 w-1.5 rounded-full ${conn.state === 'connected' ? 'bg-ok' : 'bg-warn animate-pulse'}`} />{conn.state === 'connected' ? <>LIVE <span className="num hidden text-mute sm:inline">{conn.latencyMs}ms</span></> : '재연결 중'}</span>
         )}
         <span className={`flex items-center gap-1.5 text-xs font-medium ${st.cls}`}><span className={`h-1.5 w-1.5 rounded-full ${st.dot} ${status === 'printing' ? 'animate-pulse' : ''}`} />{st.label}</span>
         <button type="button" onClick={onSettings} aria-label="설정" className="grid h-9 w-9 place-items-center rounded-md border border-line text-mute transition-colors hover:border-dim hover:text-ink">

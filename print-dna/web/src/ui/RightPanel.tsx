@@ -52,7 +52,7 @@ export function TelemetryCard() {
       <div className="mt-3 grid grid-cols-3 gap-2">
         <Stat label="속도" value={t.speedMmS.toFixed(0)} unit="mm/s" />
         <Stat label="팬" value={t.fanPct} unit="%" />
-        <Stat label="사용량" value={(t.filamentUsedMm / 1000).toFixed(2)} unit="m" />
+        <Stat label="사용량" value={t.quality === 'LIVE' ? '—' : (t.filamentUsedMm / 1000).toFixed(2)} unit={t.quality === 'LIVE' ? '' : 'm'} />
       </div>
       <div className="mt-3 border-t border-line pt-2.5">
         <div className="flex items-center gap-1.5 text-[10.5px] text-mute">헤드 좌표 <QBadge q={t.posQuality} /></div>
